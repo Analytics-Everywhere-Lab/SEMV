@@ -1,0 +1,19 @@
+# Datasets, caches, memory snapshots, logs and run outputs stay local.
+data/
+external/
+*.log
+
+# Local environment
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+*.tmp
+*.partial

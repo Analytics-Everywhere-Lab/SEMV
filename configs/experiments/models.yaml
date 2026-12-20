@@ -1,0 +1,53 @@
+# The four evaluation backbones of the paper (Sec. 5.3). Each one serves every
+# agent role and the VLM analyzer. Served model names and endpoints are read
+# from the *_env variables; credentials only from api_key_env.
+# The memory builder (GLM-4.6V-Flash) is configured in configs/memory.yaml.
+
+x-decoding: &decoding
+  temperature: 0.0
+  top_p: 1.0
+  top_k: 20
+  max_tokens: 4096
+  enable_thinking: false
+  provider: openai_compatible
+  capabilities:
+    supports_images: true
+    supports_request_seed: true
+
+models:
+  gemma4_31b:
+    display_name: "Gemma4-31B"
+    served_model_name_env: SEMV_GEMMA4_SERVED_NAME
+    base_url_env: SEMV_GEMMA4_BASE_URL
+    api_key_env: SEMV_GEMMA4_API_KEY
+    <<: *decoding
+
+  internvl3_5_38b:
+    display_name: "InternVL3.5-38B"
+    served_model_name_env: SEMV_INTERNVL3_5_SERVED_NAME
+    base_url_env: SEMV_INTERNVL3_5_BASE_URL
+    api_key_env: SEMV_INTERNVL3_5_API_KEY
+    <<: *decoding
+
+  qwen3_6_35b:
+    display_name: "Qwen3.6-35B"
+    served_model_name_env: SEMV_QWEN3_6_SERVED_NAME
+    base_url_env: SEMV_QWEN3_6_BASE_URL
+    api_key_env: SEMV_QWEN3_6_API_KEY
+    <<: *decoding
+
+  nemotron3_30b:
+    display_name: "Nemotron-3-Nano-Omni-30B"
+    served_model_name_env: SEMV_NEMOTRON3_SERVED_NAME
+    base_url_env: SEMV_NEMOTRON3_BASE_URL
+    api_key_env: SEMV_NEMOTRON3_API_KEY
+    <<: *decoding
+
+  # Offline deterministic fake for wiring checks (tests); no network or GPU.
+  fake_smoke:
+    display_name: "Offline deterministic fake"
+    provider: fake
+    temperature: 0.0
+    capabilities:
+      supports_images: true
+      supports_request_seed: true

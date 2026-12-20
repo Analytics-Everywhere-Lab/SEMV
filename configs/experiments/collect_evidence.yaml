@@ -1,0 +1,28 @@
+# One live run (retrieval on) over the 500-case analysis subset and the 10
+# held-out MV2026 cases. Its per-case raw_evidence.json and all_evidence.json
+# become the dated retrieval cache that stability.yaml and
+# reasoning_ablation.yaml replay (run_experiments.py seal-stability-evidence --from).
+experiment:
+  experiment_id: collect_evidence
+  profile: custom
+  description: "Collect the retrieval cache replayed by every compared condition."
+  output_root: data/outputs/experiments
+  models_file: configs/experiments/models.yaml
+  models: [qwen3_6_35b]
+  workers: 1
+  datasets:
+    - dataset: cosmos
+      split: validation
+      metadata: data/raw/cosmos/val_paired.jsonl
+      image_root: data/raw/cosmos
+      labeled: true
+      fixed_evaluation_manifest: data/splits/cosmos_stability_500.json
+    - dataset: mv2026
+      split: training
+      raw_root: data/raw/mv2026/training
+      case_manifest: data/splits/mv2026_heldout.json
+  protocols: [main_eval]
+  variants: [qbaf_no_memory]
+  seeds: [0]
+  pipeline_config: configs/default.yaml
+  memory_config: configs/memory.yaml

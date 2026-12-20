@@ -1,0 +1,4 @@
+{
+  "description": "CTR source cases (Sec. 5.1): the 10 official MV2026 validation cases. They carry no labels and are not training cases, so they never enter MV2026 memory.",
+  "case_ids": ["ID01", "ID02", "ID03", "ID04", "ID05", "ID06", "ID07", "ID08", "ID09", "ID10"]
+}

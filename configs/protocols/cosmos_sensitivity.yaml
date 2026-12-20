@@ -1,0 +1,84 @@
+# Memory-policy sensitivity (Supplementary Fig. S1, lower group). Each run
+# rebuilds memory with GLM-4.6V-Flash from the same 1,200 learning cases with
+# one memory constant changed, freezes it, and evaluates Qwen3.6 (VLLM_MODEL)
+# on the 500-case analysis subset with the sealed evidence. The default
+# (theta_v = 0.60, Table S3 promotion thresholds) is the "reference" run of
+# configs/experiments/sensitivity.yaml.
+#   python scripts/run_protocol.py --config configs/protocols/cosmos_sensitivity.yaml \
+#     --memory-policy theta_v_0.50 --output-dir data/outputs/sensitivity/theta_v_0.50
+evaluation:
+  run_id: cosmos_sensitivity
+  memory_config: configs/memory.yaml
+  pipeline_config: configs/default.yaml
+
+  datasets:
+    cosmos:
+      enabled: true
+      metadata: data/raw/cosmos/val_paired.jsonl
+      image_root: data/raw/cosmos
+      split: validation
+      mode: retrieval
+
+  protocol:
+    name: train_memory_freeze_test
+    run_paired_memory_off_baseline: false
+    allow_memory_retrieval: true
+    allow_memory_update_train: true
+    allow_memory_update_test: false
+    gold_reading_stage: after_prediction_only
+    consolidate_every_n_cases: null      # memory.yaml: every 25 cases
+    frozen_memory_snapshot: null
+    train:
+      dataset: cosmos
+      split: train
+      metadata: data/raw/cosmos/train_paired.jsonl
+      image_root: data/raw/cosmos
+      case_manifest: data/splits/memory_stability_1200.json
+      mode: retrieval
+    eval:
+      - dataset: cosmos
+        split: validation
+        metadata: data/raw/cosmos/val_paired.jsonl
+        image_root: data/raw/cosmos
+        case_manifest: data/splits/cosmos_stability_500.json
+        mode: retrieval
+        frozen_evidence_dir: data/evidence/stability
+
+    # Full memory lifecycle in every run; memory_overrides change one constant.
+    memory_policies:
+      - name: promotion_minus_0.05
+        enabled: true
+        episodic: true
+        update: true
+        verified_consolidation: true
+        conflict_retention: true
+        memory_overrides:
+          consolidation:
+            episodic: {min_confidence: 0.80}
+            failure: {min_confidence: 0.65}
+            semantic_rule: {min_confidence: 0.70}
+      - name: promotion_plus_0.05
+        enabled: true
+        episodic: true
+        update: true
+        verified_consolidation: true
+        conflict_retention: true
+        memory_overrides:
+          consolidation:
+            episodic: {min_confidence: 0.90}
+            failure: {min_confidence: 0.75}
+            semantic_rule: {min_confidence: 0.80}
+      - name: theta_v_0.50
+        enabled: true
+        episodic: true
+        update: true
+        verified_consolidation: true
+        conflict_retention: true
+        memory_overrides: {verification: {min_confidence: 0.50}}
+      - name: theta_v_0.70
+        enabled: true
+        episodic: true
+        update: true
+        verified_consolidation: true
+        conflict_retention: true
+        memory_overrides: {verification: {min_confidence: 0.70}}

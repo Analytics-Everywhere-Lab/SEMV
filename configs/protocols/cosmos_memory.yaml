@@ -1,0 +1,64 @@
+# COSMOS memory construction and test evaluation (Secs. 5.1-5.2, Tables 3, 6 and 7).
+# train_memory_freeze_test: the memory builder (GLM-4.6V-Flash, configs/memory.yaml)
+# processes the fixed 1,200-case memory-learning partition, starting from empty
+# memory; the snapshot is frozen and hashed; the evaluation backbone (VLLM_MODEL)
+# then runs the 1,700 test records with and without memory.
+evaluation:
+  run_id: cosmos_memory
+  memory_config: configs/memory.yaml
+  pipeline_config: configs/default.yaml
+
+  datasets:
+    cosmos:
+      enabled: true
+      metadata: data/raw/cosmos/test.jsonl
+      image_root: data/raw/cosmos
+      split: test
+      mode: retrieval
+
+  protocol:
+    name: train_memory_freeze_test
+    run_paired_memory_off_baseline: true
+    allow_memory_retrieval: true
+    allow_memory_update_train: true
+    allow_memory_update_test: false
+    gold_reading_stage: after_prediction_only
+    consolidate_every_n_cases: null      # memory.yaml: every 25 cases
+    # For the static protocol, point this at a frozen snapshot directory.
+    frozen_memory_snapshot: null
+    train:
+      dataset: cosmos
+      split: train
+      metadata: data/raw/cosmos/train_paired.jsonl
+      image_root: data/raw/cosmos
+      case_manifest: data/splits/memory_stability_1200.json
+      mode: retrieval
+    eval:
+      - dataset: cosmos
+        split: test
+        mode: retrieval
+        # Replay one dated retrieval cache in every condition: point this at
+        # the cases/ directory of a first run (each case keeps raw_evidence.json
+        # and all_evidence.json).
+        frozen_evidence_dir: null
+
+    # Memory ablation (Table 7). Pass one name with --memory-policy; every
+    # policy rebuilds memory from the same 1,200 cases in the same order.
+    #   episodic_only           each episodic observation is stored as is
+    #   episodic_plus_mu        all lesson types are stored at once, without the
+    #                           verification gate; a match overwrites the record
+    #   episodic_plus_mu_vc     lessons are verified, staged and promoted by
+    #                           consolidation (Eqs. memory_verification, promotion);
+    #                           a verified lesson that contradicts a stored record
+    #                           overwrites it
+    #   episodic_plus_mu_vc_cr  a contradicting lesson is kept under review as an
+    #                           unresolved conflict and the stored record stays
+    memory_policies:
+      - {name: episodic_only, enabled: true, episodic: true, update: false,
+         verified_consolidation: false, conflict_retention: false}
+      - {name: episodic_plus_mu, enabled: true, episodic: true, update: true,
+         verified_consolidation: false, conflict_retention: false}
+      - {name: episodic_plus_mu_vc, enabled: true, episodic: true, update: true,
+         verified_consolidation: true, conflict_retention: false}
+      - {name: episodic_plus_mu_vc_cr, enabled: true, episodic: true, update: true,
+         verified_consolidation: true, conflict_retention: true}

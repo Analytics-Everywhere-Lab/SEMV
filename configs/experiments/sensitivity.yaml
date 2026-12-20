@@ -1,0 +1,47 @@
+# Decision-time sensitivity (Supplementary Fig. S1, upper group): Qwen3.6 on
+# the 500-case COSMOS analysis subset with the sealed evidence and the
+# reference memory snapshot held fixed. One factor group changes per run;
+# "reference" uses the defaults of Table S3. A removed strength component gets
+# weight 0 and the others are rescaled to sum to 1. A band shift of +-0.05
+# moves all four decision thresholds. The memory-policy group rebuilds memory
+# (configs/protocols/cosmos_sensitivity.yaml).
+experiment:
+  experiment_id: sensitivity
+  profile: custom
+  description: "One-factor-at-a-time sensitivity of decision-time constants."
+  output_root: data/outputs/experiments
+  models_file: configs/experiments/models.yaml
+  models: [qwen3_6_35b]
+  primary_model: qwen3_6_35b
+  workers: 1
+
+  datasets:
+    - dataset: cosmos
+      split: validation
+      metadata: data/raw/cosmos/val_paired.jsonl
+      image_root: data/raw/cosmos
+      labeled: true
+      fixed_evaluation_manifest: data/splits/cosmos_stability_500.json
+
+  protocols: [main_eval]
+  variants: [full_semv]
+  seeds: [0]
+
+  pipeline_config: configs/default.yaml
+  memory_config: configs/memory.yaml
+  frozen_evidence_root: data/evidence/stability
+  frozen_memory_snapshot: data/outputs/memory/episodic_plus_mu_vc_cr/memory/snapshots/episodic_plus_mu_vc_cr
+
+  perturbations:
+    - {name: reference}
+    - {name: bands_minus_0.05, decision_bands: [0.25, 0.40, 0.50, 0.65]}
+    - {name: bands_plus_0.05, decision_bands: [0.35, 0.50, 0.60, 0.75]}
+    - {name: remove_reliability, strength_weights: {reliability: 0.0}}
+    - {name: remove_relevance, strength_weights: {relevance: 0.0}}
+    - {name: remove_source_diversity, strength_weights: {source_diversity: 0.0}}
+    - {name: remove_modality_diversity, strength_weights: {modality_diversity: 0.0}}
+    - {name: remove_provenance, strength_weights: {provenance: 0.0}}
+    - {name: remove_specificity, strength_weights: {specificity: 0.0}}
+    - name: uniform_weights
+      strength_weights: {reliability: 1, relevance: 1, source_diversity: 1,
+                         modality_diversity: 1, provenance: 1, specificity: 1}

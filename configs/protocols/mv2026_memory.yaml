@@ -1,0 +1,49 @@
+# MV2026 memory and held-out evaluation (Sec. 5.1, Sec. 6.2.2).
+# Memory is learned from the 40 MV2026 training cases outside the held-out
+# list, separately from the COSMOS memory. The frozen memory then runs the 10
+# held-out validation cases (Table 5) and the first pass of the 10 CTR cases,
+# the official validation cases (configs/splits/mv2026_ctr.json), whose traces
+# CTR replays (Table 8). The CTR cases carry no labels, so only the traces of
+# that phase are used. data/splits/mv2026_heldout.json is {"case_ids": [...]}.
+evaluation:
+  run_id: mv2026_memory
+  memory_config: configs/memory.yaml
+  pipeline_config: configs/default.yaml
+
+  datasets:
+    mv2026:
+      enabled: true
+      raw_root: data/raw/mv2026/training
+      split: training
+
+  protocol:
+    name: train_memory_freeze_test
+    run_paired_memory_off_baseline: false
+    allow_memory_retrieval: true
+    allow_memory_update_train: true
+    allow_memory_update_test: false
+    gold_reading_stage: after_prediction_only
+    train:
+      dataset: mv2026
+      split: training
+      raw_root: data/raw/mv2026/training
+      exclude_case_manifest: data/splits/mv2026_heldout.json
+    eval:
+      - name: mv2026_heldout
+        dataset: mv2026
+        split: training
+        raw_root: data/raw/mv2026/training
+        case_manifest: data/splits/mv2026_heldout.json
+      - name: mv2026_ctr
+        dataset: mv2026
+        split: validation
+        raw_root: data/raw/mv2026/val
+        case_manifest: configs/splits/mv2026_ctr.json
+      # Demonstration only (examples/ctr): first-pass traces of ID408 and nine
+      # other training cases. Set enabled to true to write them.
+      - name: mv2026_ctr_demo
+        enabled: false
+        dataset: mv2026
+        split: training
+        raw_root: data/raw/mv2026/training
+        case_manifest: configs/splits/mv2026_ctr_demo.json

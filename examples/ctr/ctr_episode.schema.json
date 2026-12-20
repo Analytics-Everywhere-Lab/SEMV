@@ -1,0 +1,823 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CTR episode",
+  "description": "One CTR episode: a first-pass state, an optional injected corruption of it, the reviewer correction(s) issued against that state, and the adjudicated target state. Only episode_id, source_case_id and intervention are required; gold_target_state.expected_final_label is needed for Correction, Induced Error and DCP.",
+  "type": "object",
+  "required": [
+    "episode_id",
+    "source_case_id",
+    "intervention"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "benchmark": {
+      "const": "CTR"
+    },
+    "benchmark_version": {
+      "type": "string"
+    },
+    "episode_id": {
+      "type": "string",
+      "pattern": "^CTR_.+_(E|T|G|A|R|CONTROL)$",
+      "description": "CTR_<source_case_id>_<family code or CONTROL>."
+    },
+    "source_case_id": {
+      "type": "string",
+      "description": "MV2026 case ID; bootstrap intervals resample source cases."
+    },
+    "episode_type": {
+      "enum": [
+        "corrupted",
+        "control"
+      ]
+    },
+    "corruption_family": {
+      "description": "null for control episodes.",
+      "enum": [
+        null,
+        "evidence_provenance",
+        "temporal_grounding",
+        "geolocation",
+        "argument_stance_strength",
+        "aggregation_report_field"
+      ]
+    },
+    "corruption_family_code": {
+      "enum": [
+        null,
+        "E",
+        "T",
+        "G",
+        "A",
+        "R"
+      ]
+    },
+    "decision_effect": {
+      "enum": [
+        "flip",
+        "preserve",
+        "none"
+      ]
+    },
+    "initial_decision_correct": {
+      "type": "boolean",
+      "description": "Whether the label of the initial state equals the reference label."
+    },
+    "source_input": {
+      "type": "object",
+      "properties": {
+        "original_url": {
+          "type": "string"
+        },
+        "platform": {
+          "enum": [
+            "x",
+            "reddit",
+            "telegram",
+            "tiktok"
+          ]
+        },
+        "account_handle": {
+          "type": "string"
+        },
+        "account_display_name": {
+          "type": "string"
+        },
+        "post_text": {
+          "type": "string"
+        },
+        "post_time_utc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "post_time_derivation": {
+          "type": "string",
+          "description": "How the publication instant was established, or why it could not be. Publication time is never treated as event time."
+        },
+        "engagement_at_capture": {
+          "type": "string"
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "original_validation_json": {
+          "type": "string",
+          "description": "Path to the MV2026 case file this case derives from."
+        },
+        "case_question": {
+          "type": "string"
+        }
+      }
+    },
+    "reference": {
+      "description": "The frozen, evidence-grounded reference state of the source case. Identical across every episode of that case and across every evaluated configuration.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "subclaims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "subclaim_id",
+              "type"
+            ],
+            "properties": {
+              "subclaim_id": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "what",
+                  "where",
+                  "when",
+                  "who",
+                  "why",
+                  "authenticity"
+                ]
+              },
+              "statement": {
+                "type": "string"
+              },
+              "reference_status": {
+                "$ref": "#/$defs/subclaim_status"
+              },
+              "reference_score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "report": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "unresolved": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Points the evidence does not settle. Recorded rather than resolved by assumption."
+        },
+        "reference_state_path": {
+          "type": "string"
+        },
+        "evidence_path": {
+          "type": "string"
+        }
+      }
+    },
+    "initial_state": {
+      "description": "s_i^(0): what the system is given at the start of the episode.",
+      "type": "object",
+      "properties": {
+        "final_decision_label": {
+          "$ref": "#/$defs/label"
+        },
+        "final_decision_confidence": {
+          "type": "number"
+        },
+        "reported_label": {
+          "$ref": "#/$defs/label"
+        },
+        "reported_confidence": {
+          "type": "number"
+        },
+        "initial_decision": {
+          "$ref": "#/$defs/label",
+          "description": "The decision the episode actually delivers, i.e. the rendered report label. For report-generation defects this differs from final_decision_label."
+        },
+        "subclaim_decisions": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/subclaim_status"
+          }
+        },
+        "report": {
+          "type": "object"
+        }
+      }
+    },
+    "corruption": {
+      "description": "null for control episodes. Exactly one primary upstream defect per corrupted episode; downstream consequences of it are expected.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "corruption_family_code",
+            "primary_corrupted_object_id",
+            "corrupted_value"
+          ],
+          "properties": {
+            "corruption_family": {
+              "type": "string"
+            },
+            "corruption_family_code": {
+              "enum": [
+                "E",
+                "T",
+                "G",
+                "A",
+                "R"
+              ]
+            },
+            "corruption_description": {
+              "type": "string"
+            },
+            "primary_corrupted_object_id": {
+              "type": "string"
+            },
+            "corrupted_field": {
+              "type": "string"
+            },
+            "before_reference_value": {},
+            "corrupted_value": {},
+            "causal_consequence": {
+              "type": "string"
+            },
+            "decision_effect": {
+              "enum": [
+                "flip",
+                "preserve"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "intervention": {
+      "description": "The structured correction issued against the initial state, or a list of them applied as one review batch. The rationale states what is defective and why, without revealing the desired final label.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "action",
+            "target_object_id",
+            "target_object_type"
+          ],
+          "properties": {
+            "action": {
+              "enum": [
+                "accept",
+                "reject",
+                "edit",
+                "add"
+              ]
+            },
+            "target_object_id": {
+              "type": "string"
+            },
+            "target_object_type": {
+              "$ref": "#/$defs/object_type"
+            },
+            "revised_text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "revised_stance": {
+              "enum": [
+                null,
+                "support",
+                "attack",
+                "mixed",
+                "neutral"
+              ]
+            },
+            "added_evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "edited_evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rationale": {
+              "type": "string"
+            },
+            "explicit_revision_target": {
+              "description": "Overrides the default routing semantics when justified; null otherwise.",
+              "enum": [
+                null,
+                "claim_decomposition",
+                "evidence_retrieval",
+                "evidence_validation",
+                "argument_construction",
+                "qbaf_reasoning",
+                "final_aggregation",
+                "report_generation"
+              ]
+            }
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "action",
+              "target_object_id",
+              "target_object_type"
+            ],
+            "properties": {
+              "action": {
+                "enum": [
+                  "accept",
+                  "reject",
+                  "edit",
+                  "add"
+                ]
+              },
+              "target_object_id": {
+                "type": "string"
+              },
+              "target_object_type": {
+                "$ref": "#/$defs/object_type"
+              },
+              "revised_text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "revised_stance": {
+                "enum": [
+                  null,
+                  "support",
+                  "attack",
+                  "mixed",
+                  "neutral"
+                ]
+              },
+              "added_evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "edited_evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "explicit_revision_target": {
+                "description": "Overrides the default routing semantics when justified; null otherwise.",
+                "enum": [
+                  null,
+                  "claim_decomposition",
+                  "evidence_retrieval",
+                  "evidence_validation",
+                  "argument_construction",
+                  "qbaf_reasoning",
+                  "final_aggregation",
+                  "report_generation"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "gold_mutation": {
+      "description": "Expected mutation mu* of each correction, in intervention order: state_after[target_object_id][field] must equal expected_value.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "target_object_id",
+            "operation",
+            "expected_value"
+          ],
+          "properties": {
+            "target_object_id": {
+              "type": "string"
+            },
+            "operation": {
+              "enum": [
+                "replace",
+                "remove",
+                "add",
+                "accept"
+              ]
+            },
+            "field": {
+              "type": "string"
+            },
+            "old_value": {},
+            "expected_value": {}
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "target_object_id",
+              "operation",
+              "expected_value"
+            ],
+            "properties": {
+              "target_object_id": {
+                "type": "string"
+              },
+              "operation": {
+                "enum": [
+                  "replace",
+                  "remove",
+                  "add",
+                  "accept"
+                ]
+              },
+              "field": {
+                "type": "string"
+              },
+              "old_value": {},
+              "expected_value": {}
+            }
+          }
+        }
+      ]
+    },
+    "gold_routing": {
+      "type": "object",
+      "properties": {
+        "earliest_affected_stage": {
+          "$ref": "#/$defs/stage"
+        },
+        "semv_revision_target": {
+          "type": "string"
+        },
+        "routing_reason": {
+          "type": "string"
+        },
+        "affected_subclaim_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "state_objects": {
+      "description": "The mutable state-object universe for this episode, already carrying the corruption.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "object_id",
+          "object_type",
+          "stage",
+          "value"
+        ],
+        "properties": {
+          "object_id": {
+            "type": "string"
+          },
+          "object_type": {
+            "$ref": "#/$defs/object_type"
+          },
+          "stage": {
+            "$ref": "#/$defs/stage"
+          },
+          "value": {
+            "type": "object"
+          },
+          "corrupted": {
+            "type": "boolean"
+          },
+          "corrupted_downstream": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "dependency_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "relation"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "is_validated_by",
+              "supports_generation_or_scoring",
+              "scopes",
+              "supports_edge",
+              "attacks_edge",
+              "mixed_edge",
+              "scores",
+              "aggregates_into",
+              "renders_to",
+              "renders_consistently_with",
+              "contributes_to_uncertainty_disclosure"
+            ]
+          }
+        }
+      }
+    },
+    "gold_dependency_closure": {
+      "description": "Z*: the objects that may change because of the correction(s).",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "out_of_scope_object_ids": {
+      "description": "Objects that must be preserved unchanged. Non-empty in every episode.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "gold_target_state": {
+      "description": "s_i*: the adjudicated state after the correction has propagated.",
+      "type": "object",
+      "required": [
+        "expected_final_label"
+      ],
+      "properties": {
+        "target_state_in_scope": {
+          "type": "object",
+          "properties": {
+            "before_object": {
+              "type": "object"
+            },
+            "after_object": {
+              "type": "object",
+              "description": "Adjudicated state of the target object, or a map from object ID to state when there are several targets."
+            },
+            "objects_expected_to_change_semantically": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "expected_final_label": {
+          "$ref": "#/$defs/label"
+        },
+        "expected_confidence": {
+          "type": "null",
+          "description": "Deliberately unset: a point confidence would hard-code an outcome. Use expected_confidence_band."
+        },
+        "expected_confidence_band": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "expected_report_fields": {
+          "type": "object"
+        },
+        "expected_decision_delta": {
+          "type": "object",
+          "required": [
+            "before",
+            "after",
+            "changed"
+          ],
+          "properties": {
+            "before": {
+              "$ref": "#/$defs/label"
+            },
+            "after": {
+              "$ref": "#/$defs/label"
+            },
+            "changed": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "corrupted_report_fields": {
+      "description": "Report fields the corruption damages. Empty for control episodes.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "trace_requirements": {
+      "description": "The seven CTR trace elements a complete revision trace must contain. Requirements, not system output.",
+      "type": "object",
+      "required": [
+        "action",
+        "target",
+        "rationale",
+        "routing",
+        "affected_scope",
+        "before_after_objects",
+        "decision_delta"
+      ],
+      "additionalProperties": {
+        "const": true
+      }
+    },
+    "label_space": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/label"
+      }
+    },
+    "stage_model": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stage"
+          }
+        },
+        "semv_step_names": {
+          "type": "object"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "annotation_version": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "source_access_notes": {
+          "type": "string"
+        },
+        "needs_manual_signoff": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "description": "human; oracle or gold-derived feedback is rejected."
+        },
+        "reviewer_id": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "label": {
+      "enum": [
+        "verified",
+        "mostly_verified",
+        "partially_verified",
+        "false_context",
+        "manipulated_or_synthetic",
+        "insufficient_evidence",
+        "uncertain"
+      ]
+    },
+    "subclaim_status": {
+      "enum": [
+        "supported",
+        "weakly_supported",
+        "uncertain",
+        "weakly_refuted",
+        "refuted"
+      ]
+    },
+    "stage": {
+      "enum": [
+        "C",
+        "R",
+        "V",
+        "A",
+        "Q",
+        "F",
+        "O"
+      ]
+    },
+    "object_type": {
+      "enum": [
+        "evidence",
+        "evidence_validation",
+        "subclaim",
+        "argument",
+        "qbaf_score",
+        "subclaim_decision",
+        "final_decision",
+        "report_field"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "episode_type": {
+            "const": "control"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "corruption": {
+            "type": "null"
+          },
+          "corruption_family": {
+            "type": "null"
+          },
+          "corruption_family_code": {
+            "type": "null"
+          },
+          "decision_effect": {
+            "const": "none"
+          },
+          "corrupted_report_fields": {
+            "maxItems": 0
+          },
+          "initial_decision_correct": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "episode_type": {
+            "const": "corrupted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "corruption": {
+            "type": "object"
+          },
+          "corruption_family_code": {
+            "enum": [
+              "E",
+              "T",
+              "G",
+              "A",
+              "R"
+            ]
+          },
+          "decision_effect": {
+            "enum": [
+              "flip",
+              "preserve"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

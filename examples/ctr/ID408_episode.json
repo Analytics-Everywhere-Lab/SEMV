@@ -1,0 +1,177 @@
+{
+  "benchmark": "CTR",
+  "episode_id": "CTR_ID408_CONTROL",
+  "source_case_id": "ID408",
+  "episode_type": "control",
+  "corruption_family": null,
+  "corruption_family_code": null,
+  "decision_effect": "none",
+  "corruption": null,
+  "intervention": [
+    {
+      "action": "reject",
+      "target_object_id": "a_t0",
+      "target_object_type": "argument",
+      "rationale": "The May 10 publication timestamp does not support the claim that the fire occurred on May 10. It only establishes a latest-known bound for the depicted event.",
+      "explicit_revision_target": "argument_construction"
+    },
+    {
+      "action": "add",
+      "target_object_id": "ID408_when",
+      "target_object_type": "subclaim",
+      "revised_stance": "support",
+      "revised_text": "The building is still standing in the March 9 reference footage, and the earliest located fire publication is May 10 at 14:36. The event onset should therefore be bounded to after March 9 and no later than May 10 at 14:36.",
+      "added_evidence_ids": [
+        "E2",
+        "E4"
+      ]
+    },
+    {
+      "action": "edit",
+      "target_object_id": "a_g_plus",
+      "target_object_type": "argument",
+      "revised_text": "Treat the external coordinates as a candidate, not as independent proof. Revalidate them by matching the rooftop structure, vertical facade details, and power lines across the fire footage, March 9 reference footage, and satellite view.",
+      "edited_evidence_ids": [
+        "E3",
+        "E4"
+      ]
+    },
+    {
+      "action": "add",
+      "target_object_id": "ID408_why",
+      "target_object_type": "subclaim",
+      "revised_stance": "attack",
+      "revised_text": "The rooftop structure, black smoke, and Civil Defense responder vest do not establish the function of the rooftop equipment, the ignition cause, or the responsible actor."
+    }
+  ],
+  "gold_mutation": [
+    {
+      "target_object_id": "a_t0",
+      "operation": "replace",
+      "field": "human_status",
+      "old_value": "unreviewed",
+      "expected_value": "rejected"
+    },
+    {
+      "target_object_id": "ID408_when",
+      "operation": "add",
+      "field": "arguments",
+      "old_value": null,
+      "expected_value": {
+        "argument_id": "a_t_plus",
+        "stance": "support",
+        "evidence_ids": [
+          "E2",
+          "E4"
+        ]
+      }
+    },
+    {
+      "target_object_id": "a_g_plus",
+      "operation": "replace",
+      "field": "evidence_ids",
+      "expected_value": [
+        "E3",
+        "E4"
+      ]
+    },
+    {
+      "target_object_id": "ID408_why",
+      "operation": "add",
+      "field": "arguments",
+      "old_value": null,
+      "expected_value": {
+        "argument_id": "a_c_minus",
+        "stance": "attack",
+        "evidence_ids": []
+      }
+    }
+  ],
+  "gold_dependency_closure": [
+    "a_t0",
+    "a_t_plus",
+    "a_g_plus",
+    "a_c_minus",
+    "ID408_when",
+    "ID408_where",
+    "ID408_why",
+    "E2",
+    "E3",
+    "E4",
+    "RPT_ID408_summary",
+    "RPT_ID408_provenance",
+    "RPT_ID408_where",
+    "RPT_ID408_when",
+    "RPT_ID408_why",
+    "RPT_ID408_verdict",
+    "RPT_ID408_label",
+    "FINAL_ID408"
+  ],
+  "out_of_scope_object_ids": [
+    "ID408_what",
+    "ID408_who",
+    "E1",
+    "RPT_ID408_who"
+  ],
+  "gold_target_state": {
+    "target_state_in_scope": {
+      "after_object": {
+        "a_t0": {
+          "human_status": "rejected"
+        },
+        "a_t_plus": {
+          "human_status": "added",
+          "stance": "support",
+          "evidence_ids": [
+            "E2",
+            "E4"
+          ]
+        },
+        "a_g_plus": {
+          "human_status": "edited",
+          "evidence_ids": [
+            "E3",
+            "E4"
+          ]
+        },
+        "a_c_minus": {
+          "human_status": "added",
+          "stance": "attack",
+          "evidence_ids": []
+        },
+        "ID408_when": "Onset bounded to after the March 9 reference footage (E4) and no later than the earliest located fire publication, May 10 at 14:36 (E2). No exact event date is assigned.",
+        "ID408_where": "Supported at 31.27805, 34.251062 in central Rafah. The external coordinates (E3) are a candidate, confirmed by matching the rooftop structure, facade details and power lines across the fire video, satellite imagery and E4.",
+        "ID408_why": "Unresolved. The rooftop structure, black smoke and responder vest do not establish the equipment function, the ignition cause or the responsible actor.",
+        "E2": "Earliest located fire publication: shorter video, X post by Quds News Network, May 10 at 14:36.",
+        "E3": "External geolocation post supplying candidate coordinates, revalidated rather than treated as proof.",
+        "E4": "Pre-event reference: March 9 Al Jazeera street footage with the building still standing."
+      },
+      "objects_expected_to_change_semantically": [
+        "a_t0",
+        "a_t_plus",
+        "a_g_plus",
+        "a_c_minus",
+        "ID408_when",
+        "ID408_where",
+        "ID408_why"
+      ]
+    },
+    "expected_final_label": "verified",
+    "expected_confidence": null,
+    "expected_report_fields": {
+      "label": "verified",
+      "summary": "The videos show black smoke and fire at a light-yellow building in central Rafah. The occurrence and location can be verified, whereas the precise event onset and cause remain unresolved.",
+      "provenance": "Source publication times are separated from event time. Quds News Network posted the shorter video at 14:36 on May 10 (E2), whereas the longer video appears on the Telegram channel of photographer [anonymized] at 15:27 (E1). E1 is retained for visual and geolocation analysis but is no longer treated as the earliest located publication.",
+      "where": "The coordinates 31.27805, 34.251062 from the external geolocation post (E3) are a candidate and are independently checked against the fire video, satellite imagery and the March 9 street footage (E4). The burning building is distinguished from the nearby Al-Masri (Egyptian) Tower.",
+      "when": "The onset of the fire is bounded to after the March 9 reference footage (E4) and no later than May 10 at 14:36 (E2). The first-pass inference that the fire occurred on May 10 is withdrawn.",
+      "why": "The rooftop structure and responder presence are not causal evidence. The ignition cause and responsible actor remain unresolved.",
+      "verdict": "The occurrence of the fire and its location at the specified coordinates in Rafah are verified. The event onset is bounded rather than assigned an exact date or time, while the ignition cause and responsible actor remain unresolved."
+    }
+  },
+  "corrupted_report_fields": [],
+  "provenance": {
+    "source": "human",
+    "reviewer_id": "ctr_adjudicated",
+    "annotation_version": "paper_example"
+  }
+}

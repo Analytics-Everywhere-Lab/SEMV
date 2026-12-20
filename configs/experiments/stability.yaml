@@ -1,0 +1,68 @@
+# Three-run repeatability (Supplementary Table S7): decoding seeds 0, 1, 2 on
+# the 500-case COSMOS analysis subset (four backbones and the five memory
+# policies with Qwen3.6) and on the 10 held-out MV2026 cases (four backbones).
+# Every run replays the same sealed evidence (retrieval cache) and reads a
+# frozen memory snapshot built by scripts/run_protocol.py.
+experiment:
+  experiment_id: stability
+  profile: custom
+  description: "Three-run repeatability on COSMOS and MV2026."
+  output_root: data/outputs/experiments
+  models_file: configs/experiments/models.yaml
+  models: [nemotron3_30b, gemma4_31b, internvl3_5_38b, qwen3_6_35b]
+  primary_model: qwen3_6_35b
+  workers: 1
+
+  datasets:
+    - dataset: cosmos
+      split: validation
+      metadata: data/raw/cosmos/val_paired.jsonl
+      image_root: data/raw/cosmos
+      labeled: true
+      fixed_evaluation_manifest: data/splits/cosmos_stability_500.json
+    - dataset: mv2026
+      split: training
+      raw_root: data/raw/mv2026/training
+      case_manifest: data/splits/mv2026_heldout.json
+
+  protocols: [main_eval]
+  variants: [full_semv]
+  seeds: [0, 1, 2]
+
+  pipeline_config: configs/default.yaml
+  memory_config: configs/memory.yaml
+  frozen_memory_snapshot: data/outputs/memory/episodic_plus_mu_vc_cr/memory/snapshots/episodic_plus_mu_vc_cr
+
+  stability:
+    enabled: true
+    families: [backbones, memory, mv2026]
+    backbones: [nemotron3_30b, gemma4_31b, internvl3_5_38b, qwen3_6_35b]
+    memory_model: qwen3_6_35b
+    cosmos_subset_manifest: data/splits/cosmos_stability_500.json
+    subset_selection_seed: 0
+    frozen_evidence_root: data/evidence/stability
+    expected_cosmos_cases: 500
+    expected_mv2026_cases: 10
+    memory_learning_manifest: data/splits/memory_stability_1200.json
+    memory_learning_metadata: data/raw/cosmos/train_paired.jsonl
+    expected_memory_learning_cases: 1200
+    memory_policies:
+      - {name: memory_off, enabled: false, episodic: false, update: false,
+         verified_consolidation: false, conflict_retention: false, snapshot_path: null}
+      - {name: episodic_only, enabled: true, episodic: true, update: false,
+         verified_consolidation: false, conflict_retention: false,
+         snapshot_path: data/outputs/memory/episodic_only/memory/snapshots/episodic_only}
+      - {name: episodic_plus_mu, enabled: true, episodic: true, update: true,
+         verified_consolidation: false, conflict_retention: false,
+         snapshot_path: data/outputs/memory/episodic_plus_mu/memory/snapshots/episodic_plus_mu}
+      - {name: episodic_plus_mu_vc, enabled: true, episodic: true, update: true,
+         verified_consolidation: true, conflict_retention: false,
+         snapshot_path: data/outputs/memory/episodic_plus_mu_vc/memory/snapshots/episodic_plus_mu_vc}
+      - {name: episodic_plus_mu_vc_cr, enabled: true, episodic: true, update: true,
+         verified_consolidation: true, conflict_retention: true,
+         snapshot_path: data/outputs/memory/episodic_plus_mu_vc_cr/memory/snapshots/episodic_plus_mu_vc_cr}
+
+  statistics:
+    bootstrap_resamples: 10000
+    bootstrap_seed: 20260101
+    confidence_level: 0.95

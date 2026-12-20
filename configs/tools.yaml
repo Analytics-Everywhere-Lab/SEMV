@@ -1,0 +1,76 @@
+retrieval:
+  live_web_enabled: false
+  cached_evidence_enabled: true
+  manual_case_evidence_enabled: true
+  free_web_search_enabled: false
+  max_web_results_per_claim: 5
+  max_downloaded_candidate_images: 20
+  web_image_compare_enabled: true
+  web_image_min_width: 160
+  web_image_min_height: 120
+  geolocation_enabled: true
+  geocoding_enabled: false
+  geocoding_provider: "nominatim"
+  geocoding_cache_path: "data/cache/geocoding_cache.json"
+  gdelt_search_enabled: false
+  gdelt_base_url: "https://api.gdeltproject.org/api/v2/doc/doc"
+  gdelt_max_records_per_claim: 8
+  gdelt_max_queries_per_claim: 4
+  gdelt_timespan: "3months"
+  gdelt_timeout_sec: 15
+  gdelt_fetch_full_articles: true
+  gdelt_source_lang: "eng"
+  gdelt_sort: "hybridrel"
+  gdelt_min_relevance: 0.55
+  gdelt_cache_enabled: true
+  gdelt_cache_path: "data/cache/gdelt_search_cache.json"
+  gdelt_min_interval_sec: 12
+  gdelt_max_retries: 3
+  gdelt_backoff_base_sec: 20
+  gdelt_circuit_breaker_cooldown_sec: 300
+
+media:
+  enable_ffmpeg_keyframes: true
+  keyframe_strategy: "scene_detect"
+  max_keyframes_per_video: 8
+  deduplicate_keyframes: true
+
+  enable_vlm_adapter: true
+  vlm_provider: "vllm"
+  vlm_model: null            # null: the backbone itself analyzes images (SEMV_VLM_MODEL overrides)
+  vlm_timeout_sec: 120
+
+  enable_ocr_adapter: true
+  ocr_engine: "paddleocr"
+  ocr_model: "PP-OCRv5"
+  ocr_language: "auto"
+  ocr_use_gpu: true
+  ocr_min_confidence: 0.30
+
+  enable_asr_adapter: true
+  asr_engine: "faster_whisper"
+  asr_model_size: "base"
+  asr_language: null
+
+  enable_forensic_adapter: true
+  forensic_engine: "basic"
+  forensic_deep_backend: "trufor"
+  forensic_device: "cuda"
+  forensic_max_targets: 8
+  forensic_manipulation_threshold: 0.50
+  forensic_min_confidence: 0.30
+  forensic_save_maps: true
+  forensic_fallback_to_basic: true
+  forensic_external_repo_dir: "external/TruFor/TruFor_train_test"
+  forensic_trufor_weights: "external/TruFor/TruFor_train_test/pretrained_models/trufor.pth.tar"
+  forensic_trufor_experiment: "trufor_ph3"
+  forensic_trufor_python: "python"
+  forensic_trufor_timeout_sec: 300
+
+  enable_local_reverse_search: true
+  local_reverse_methods: ["phash", "clip_faiss"]
+  visual_index_dir: "data/visual_index"
+  phash_threshold: 10
+  clip_similarity_threshold: 0.84
+  clip_model_name: "ViT-B-32"
+  clip_pretrained: "openai"
